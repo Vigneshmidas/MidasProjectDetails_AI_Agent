@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤖 AI Agent Project</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@1.9.6"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .chat-container {
+            height: calc(100vh - 200px);
+        }
+        .message-bubble {
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+        .typing-indicator {
+            display: none;
+        }
+        .typing-indicator.show {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-lg border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-6">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-robot text-3xl text-indigo-600"></i>
+                    </div>
+                    <div class="ml-3">
+                        <h1 class="text-2xl font-bold text-gray-900">AI Agent Project</h1>
+                        <p class="text-sm text-gray-500">Intelligent conversations with AI agents</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button id="newChatBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors">
+                        <i class="fas fa-plus"></i>
+                        <span>New Chat</span>
+                    </button>
+                    <button id="settingsBtn" class="text-gray-600 hover:text-gray-800 p-2 rounded-lg hover:bg-gray-100 transition-colors">
+                        <i class="fas fa-cog text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            <!-- Sidebar -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <h2 class="text-lg font-semibold text-gray-900 mb-4">Agent Types</h2>
+                    <div class="space-y-3">
+                        <button class="agent-type-btn w-full text-left p-3 rounded-lg border-2 border-transparent hover:border-indigo-300 hover:bg-indigo-50 transition-all" data-type="conversational">
+                            <div class="flex items-center space-x-3">
+                                <i class="fas fa-comments text-indigo-600"></i>
+                                <div>
+                                    <div class="font-medium text-gray-900">Conversational</div>
+                                    <div class="text-sm text-gray-500">Chat-based interactions</div>
+                                </div>
+                            </div>
+                        </button>
+                        <button class="agent-type-btn w-full text-left p-3 rounded-lg border-2 border-transparent hover:border-indigo-300 hover:bg-indigo-50 transition-all" data-type="task">
+                            <div class="flex items-center space-x-3">
+                                <i class="fas fa-tasks text-green-600"></i>
+                                <div>
+                                    <div class="font-medium text-gray-900">Task-Oriented</div>
+                                    <div class="text-sm text-gray-500">Goal-directed tasks</div>
+                                </div>
+                            </div>
+                        </button>
+                        <button class="agent-type-btn w-full text-left p-3 rounded-lg border-2 border-transparent hover:border-indigo-300 hover:bg-indigo-50 transition-all" data-type="autonomous">
+                            <div class="flex items-center space-x-3">
+                                <i class="fas fa-brain text-purple-600"></i>
+                                <div>
+                                    <div class="font-medium text-gray-900">Autonomous</div>
+                                    <div class="div class="text-sm text-gray-500">Self-directed actions</div>
+                                </div>
+                            </div>
+                        </button>
+                    </div>
+                    
+                    <div class="mt-6 pt-6 border-t border-gray-200">
+                        <h3 class="text-sm font-medium text-gray-900 mb-3">Active Sessions</h3>
+                        <div id="activeSessions" class="space-y-2">
+                            <!-- Active sessions will be populated here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Area -->
+            <div class="lg:col-span-3">
+                <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+                    <!-- Chat Header -->
+                    <div class="bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-4">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <i class="fas fa-robot text-white text-xl"></i>
+                                <div>
+                                    <h2 id="chatTitle" class="text-lg font-semibold text-white">Select an Agent Type</h2>
+                                    <p id="chatSubtitle" class="text-indigo-100 text-sm">Choose an agent type to start chatting</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <button id="clearChatBtn" class="text-indigo-100 hover:text-white p-2 rounded-lg hover:bg-indigo-700 transition-colors" style="display: none;">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                                <button id="exportChatBtn" class="text-indigo-100 hover:text-white p-2 rounded-lg hover:bg-indigo-700 transition-colors" style="display: none;">
+                                    <i class="fas fa-download"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chat Messages -->
+                    <div id="chatMessages" class="chat-container overflow-y-auto p-6 space-y-4">
+                        <div class="text-center text-gray-500 py-12">
+                            <i class="fas fa-robot text-4xl text-gray-300 mb-4"></i>
+                            <p class="text-lg">Welcome to AI Agent Project!</p>
+                            <p class="text-sm">Select an agent type from the sidebar to begin your conversation.</p>
+                        </div>
+                    </div>
+
+                    <!-- Typing Indicator -->
+                    <div id="typingIndicator" class="typing-indicator px-6 pb-4">
+                        <div class="flex items-center space-x-2 text-gray-500">
+                            <div class="flex space-x-1">
+                                <div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
+                                <div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
+                                <div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                            </div>
+                            <span class="text-sm">AI is thinking...</span>
+                        </div>
+                    </div>
+
+                    <!-- Chat Input -->
+                    <div class="border-t border-gray-200 p-4">
+                        <div class="flex space-x-4">
+                            <div class="flex-1">
+                                <textarea 
+                                    id="messageInput" 
+                                    placeholder="Type your message here..." 
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none"
+                                    rows="3"
+                                    disabled
+                                ></textarea>
+                            </div>
+                            <button 
+                                id="sendMessageBtn" 
+                                class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg flex items-center space-x-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                disabled
+                            >
+                                <i class="fas fa-paper-plane"></i>
+                                <span>Send</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg shadow-xl max-w-md w-full">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h3 class="text-lg font-semibold text-gray-900">Settings</h3>
+                </div>
+                <div class="px-6 py-4 space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">AI Model</label>
+                        <select id="modelSelect" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                            <option value="gpt-4">GPT-4</option>
+                            <option value="gpt-3.5-turbo">GPT-3.5 Turbo</option>
+                            <option value="claude-3-sonnet">Claude 3 Sonnet</option>
+                            <option value="claude-3-haiku">Claude 3 Haiku</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Temperature</label>
+                        <input type="range" id="temperatureSlider" min="0" max="1" step="0.1" value="0.7" class="w-full">
+                        <div class="flex justify-between text-xs text-gray-500">
+                            <span>Focused</span>
+                            <span id="temperatureValue">0.7</span>
+                            <span>Creative</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="px-6 py-4 border-t border-gray-200 flex justify-end space-x-3">
+                    <button id="closeSettingsBtn" class="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors">Cancel</button>
+                    <button id="saveSettingsBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg transition-colors">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentAgentId = null;
+        let currentAgentType = null;
+        let isTyping = false;
+
+        // DOM elements
+        const messageInput = document.getElementById('messageInput');
+        const sendMessageBtn = document.getElementById('sendMessageBtn');
+        const chatMessages = document.getElementById('chatMessages');
+        const typingIndicator = document.getElementById('typingIndicator');
+        const agentTypeBtns = document.querySelectorAll('.agent-type-btn');
+        const newChatBtn = document.getElementById('newChatBtn');
+        const clearChatBtn = document.getElementById('clearChatBtn');
+        const exportChatBtn = document.getElementById('exportChatBtn');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const settingsModal = document.getElementById('settingsModal');
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+        const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+        const modelSelect = document.getElementById('modelSelect');
+        const temperatureSlider = document.getElementById('temperatureSlider');
+        const temperatureValue = document.getElementById('temperatureValue');
+
+        // Event listeners
+        agentTypeBtns.forEach(btn => {
+            btn.addEventListener('click', () => selectAgentType(btn.dataset.type));
+        });
+
+        newChatBtn.addEventListener('click', startNewChat);
+        sendMessageBtn.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        clearChatBtn.addEventListener('click', clearChat);
+        exportChatBtn.addEventListener('click', exportChat);
+        settingsBtn.addEventListener('click', openSettings);
+        closeSettingsBtn.addEventListener('click', closeSettings);
+        saveSettingsBtn.addEventListener('click', saveSettings);
+        temperatureSlider.addEventListener('input', (e) => {
+            temperatureValue.textContent = e.target.value;
+        });
+
+        // Functions
+        function selectAgentType(type) {
+            currentAgentType = type;
+            
+            // Update UI
+            agentTypeBtns.forEach(btn => btn.classList.remove('border-indigo-500', 'bg-indigo-50'));
+            event.target.closest('.agent-type-btn').classList.add('border-indigo-500', 'bg-indigo-50');
+            
+            // Update chat header
+            const titles = {
+                'conversational': 'Conversational Agent',
+                'task': 'Task-Oriented Agent',
+                'autonomous': 'Autonomous Agent'
+            };
+            const subtitles = {
+                'conversational': 'Let\'s have a conversation!',
+                'task': 'What would you like me to help you accomplish?',
+                'autonomous': 'I can work independently on your behalf.'
+            };
+            
+            document.getElementById('chatTitle').textContent = titles[type];
+            document.getElementById('chatSubtitle').textContent = subtitles[type];
+            
+            // Enable input
+            messageInput.disabled = false;
+            sendMessageBtn.disabled = false;
+            
+            // Start new conversation
+            startNewChat();
+        }
+
+        async function startNewChat() {
+            if (!currentAgentType) return;
+            
+            try {
+                // Clear chat
+                clearChat();
+                
+                // Generate unique agent ID
+                currentAgentId = 'agent_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                
+                // Start conversation with API
+                const response = await fetch('/api/v1/agents/conversational', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        agent_id: currentAgentId,
+                        agent_name: document.getElementById('chatTitle').textContent,
+                        model: modelSelect.value,
+                        config: {
+                            temperature: parseFloat(temperatureSlider.value)
+                        }
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    addMessage('assistant', data.content);
+                    updateActiveSessions();
+                } else {
+                    throw new Error('Failed to start conversation');
+                }
+                
+            } catch (error) {
+                console.error('Error starting conversation:', error);
+                addMessage('system', 'Error starting conversation. Please try again.');
+            }
+        }
+
+        async function sendMessage() {
+            if (!currentAgentId || !messageInput.value.trim()) return;
+            
+            const message = messageInput.value.trim();
+            addMessage('user', message);
+            messageInput.value = '';
+            
+            // Show typing indicator
+            showTypingIndicator();
+            
+            try {
+                const response = await fetch(`/api/v1/agents/conversational/${currentAgentId}/message`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        context: {}
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    addMessage('assistant', data.content);
+                } else {
+                    throw new Error('Failed to send message');
+                }
+                
+            } catch (error) {
+                console.error('Error sending message:', error);
+                addMessage('system', 'Error sending message. Please try again.');
+            } finally {
+                hideTypingIndicator();
+            }
+        }
+
+        function addMessage(role, content) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'flex space-x-3';
+            
+            const iconClass = role === 'user' ? 'fa-user text-blue-600' : 
+                             role === 'assistant' ? 'fa-robot text-indigo-600' : 
+                             'fa-exclamation-triangle text-yellow-600';
+            
+            const bgClass = role === 'user' ? 'bg-blue-100' : 
+                           role === 'assistant' ? 'bg-indigo-100' : 
+                           'bg-yellow-100';
+            
+            const textClass = role === 'user' ? 'text-blue-900' : 
+                             role === 'assistant' ? 'text-indigo-900' : 
+                             'text-yellow-900';
+            
+            messageDiv.innerHTML = `
+                <div class="flex-shrink-0">
+                    <i class="fas ${iconClass} text-lg"></i>
+                </div>
+                <div class="message-bubble ${bgClass} ${textClass} px-4 py-3 rounded-lg">
+                    ${content}
+                </div>
+            `;
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            // Show action buttons
+            if (role === 'assistant') {
+                clearChatBtn.style.display = 'block';
+                exportChatBtn.style.display = 'block';
+            }
+        }
+
+        function clearChat() {
+            chatMessages.innerHTML = `
+                <div class="text-center text-gray-500 py-12">
+                    <i class="fas fa-robot text-4xl text-gray-300 mb-4"></i>
+                    <p class="text-lg">Chat cleared</p>
+                    <p class="text-sm">Start a new conversation by typing a message.</p>
+                </div>
+            `;
+            clearChatBtn.style.display = 'none';
+            exportChatBtn.style.display = 'none';
+        }
+
+        function exportChat() {
+            const messages = Array.from(chatMessages.children).map(msg => {
+                const role = msg.querySelector('.fa-user') ? 'User' : 
+                            msg.querySelector('.fa-robot') ? 'Assistant' : 'System';
+                const content = msg.querySelector('.message-bubble')?.textContent.trim() || '';
+                return `${role}: ${content}`;
+            }).filter(msg => msg !== 'User: ' && msg !== 'Assistant: ');
+            
+            const chatText = messages.join('\n\n');
+            const blob = new Blob([chatText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `chat_${Date.now()}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function showTypingIndicator() {
+            isTyping = true;
+            typingIndicator.classList.add('show');
+        }
+
+        function hideTypingIndicator() {
+            isTyping = false;
+            typingIndicator.classList.remove('show');
+        }
+
+        function openSettings() {
+            settingsModal.classList.remove('hidden');
+        }
+
+        function closeSettings() {
+            settingsModal.classList.add('hidden');
+        }
+
+        function saveSettings() {
+            // Save settings logic here
+            closeSettings();
+        }
+
+        async function updateActiveSessions() {
+            try {
+                const response = await fetch('/api/v1/agents/active');
+                if (response.ok) {
+                    const data = await response.json();
+                    const sessionsContainer = document.getElementById('activeSessions');
+                    
+                    if (data.active_agents.length === 0) {
+                        sessionsContainer.innerHTML = '<p class="text-sm text-gray-500">No active sessions</p>';
+                    } else {
+                        sessionsContainer.innerHTML = data.active_agents.map(agent => `
+                            <div class="text-sm p-2 bg-gray-50 rounded-lg">
+                                <div class="font-medium text-gray-900">${agent.name}</div>
+                                <div class="text-gray-500">${agent.conversation_length} messages</div>
+                            </div>
+                        `).join('');
+                    }
+                }
+            } catch (error) {
+                console.error('Error updating active sessions:', error);
+            }
+        }
+
+        // Initialize
+        updateActiveSessions();
+    </script>
+</body>
+</html>
+

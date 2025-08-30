@@ -1,0 +1,12 @@
+Project Name: Exim Upgrade project 
+version : from 12.0.2 to 14.7.0.6
+Project Manager: Navneet Kumar
+Project Owned by : PT Midas Daya Teknologi, Indonesia
+Collabrated with : Oracle, Flexcube
+Team Size: 30 
+On site project manager : Navneet Kumar (oracle)
+offshore project manager : Tonoj ( Midas)
+onsite technical Manager: abdul azeez (Oracle)
+onsite technical lead: Vignesh Muthusamy (Midas)
+Go-Live date: tentatively Nov,1st week 2025
+Project start date: 1st june 2024
